@@ -30,6 +30,9 @@ import {{javaxPackage}}.ws.rs.*;
 import {{javaxPackage}}.validation.constraints.*;
 import {{javaxPackage}}.validation.Valid;
 {{/useBeanValidation}}
+import {{javaxPackage}}.ws.rs.sse.Sse;
+import {{javaxPackage}}.ws.rs.sse.SseEventSink;
+import {{javaxPackage}}.ws.rs.sse.OutboundSseEvent;
 
 @Path("{{commonPath}}")
 {{#hasConsumes}}@Consumes({ {{#consumes}}"{{{mediaType}}}"{{^-last}}, {{/-last}}{{/consumes}} }){{/hasConsumes}}
@@ -86,9 +89,9 @@ public class {{classname}}  {
         {{/implicitHeadersParams}}
         })
     {{/implicitHeadersParams.0}}
-    public Response {{nickname}}({{#allParams}}{{>queryParams}}{{>pathParams}}{{>headerParams}}{{>bodyParams}}{{>formParams}},{{/allParams}}@Context SecurityContext securityContext)
+    public {{#vendorExtensions.x-sse}}void{{/vendorExtensions.x-sse}}{{^vendorExtensions.x-sse}}Response{{/vendorExtensions.x-sse}} {{nickname}}({{#allParams}}{{>queryParams}}{{>pathParams}}{{>headerParams}}{{>bodyParams}}{{>formParams}},{{/allParams}}{{#vendorExtensions.x-sse}}@Context SseEventSink sseEventSink, @Context Sse sse,{{/vendorExtensions.x-sse}}@Context SecurityContext securityContext)
     throws NotFoundException {
-        return delegate.{{nickname}}({{#allParams}}{{#isFormParam}}{{#isFile}}{{paramName}}Bodypart{{/isFile}}{{/isFormParam}}{{^isFile}}{{paramName}}{{/isFile}}{{^isFormParam}}{{#isFile}}{{paramName}}{{/isFile}}{{/isFormParam}}, {{/allParams}}securityContext);
+        {{#vendorExtensions.x-sse}}delegate.{{nickname}}({{#allParams}}{{#isFormParam}}{{#isFile}}{{paramName}}Bodypart{{/isFile}}{{/isFormParam}}{{^isFile}}{{paramName}}{{/isFile}}{{^isFormParam}}{{#isFile}}{{paramName}}{{/isFile}}{{/isFormParam}}, {{/allParams}}sseEventSink, sse, securityContext);{{/vendorExtensions.x-sse}}{{^vendorExtensions.x-sse}}return delegate.{{nickname}}({{#allParams}}{{#isFormParam}}{{#isFile}}{{paramName}}Bodypart{{/isFile}}{{/isFormParam}}{{^isFile}}{{paramName}}{{/isFile}}{{^isFormParam}}{{#isFile}}{{paramName}}{{/isFile}}{{/isFormParam}}, {{/allParams}}securityContext);{{/vendorExtensions.x-sse}}
     }
 {{/operation}}
 }

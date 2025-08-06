@@ -21,12 +21,15 @@ import {{javaxPackage}}.ws.rs.core.SecurityContext;
 import {{javaxPackage}}.validation.constraints.*;
 import {{javaxPackage}}.validation.Valid;
 {{/useBeanValidation}}
+import {{javaxPackage}}.ws.rs.sse.Sse;
+import {{javaxPackage}}.ws.rs.sse.SseEventSink;
+import {{javaxPackage}}.ws.rs.sse.OutboundSseEvent;
 {{>generatedAnnotation}}
 
 {{#operations}}
 public abstract class {{classname}}Service {
     {{#operation}}
-    public abstract Response {{nickname}}({{#allParams}}{{>serviceQueryParams}}{{>servicePathParams}}{{>serviceHeaderParams}}{{>serviceBodyParams}}{{>serviceFormParams}},{{/allParams}}SecurityContext securityContext) throws NotFoundException;
+    public abstract {{#vendorExtensions.x-sse}}void{{/vendorExtensions.x-sse}}{{^vendorExtensions.x-sse}}Response{{/vendorExtensions.x-sse}} {{nickname}}({{#allParams}}{{>serviceQueryParams}}{{>servicePathParams}}{{>serviceHeaderParams}}{{>serviceBodyParams}}{{>serviceFormParams}},{{/allParams}}{{#vendorExtensions.x-sse}}SseEventSink sseEventSink, Sse sse,{{/vendorExtensions.x-sse}}SecurityContext securityContext) throws NotFoundException;
     {{/operation}}
 }
 {{/operations}}

@@ -20,15 +20,39 @@ import {{javaxPackage}}.ws.rs.core.SecurityContext;
 import {{javaxPackage}}.validation.constraints.*;
 import {{javaxPackage}}.validation.Valid;
 {{/useBeanValidation}}
+import {{javaxPackage}}.ws.rs.sse.Sse;
+import {{javaxPackage}}.ws.rs.sse.SseEventSink;
+import {{javaxPackage}}.ws.rs.sse.OutboundSseEvent;
 {{>generatedAnnotation}}
 
 {{#operations}}
 public class {{classname}}ServiceImpl extends {{classname}}Service {
     {{#operation}}
     @Override
-    public Response {{nickname}}({{#allParams}}{{>serviceQueryParams}}{{>servicePathParams}}{{>serviceHeaderParams}}{{>serviceBodyParams}}{{>serviceFormParams}}, {{/allParams}}SecurityContext securityContext) throws NotFoundException {
+    public {{#vendorExtensions.x-sse}}void{{/vendorExtensions.x-sse}}{{^vendorExtensions.x-sse}}Response{{/vendorExtensions.x-sse}} {{nickname}}({{#allParams}}{{>serviceQueryParams}}{{>servicePathParams}}{{>serviceHeaderParams}}{{>serviceBodyParams}}{{>serviceFormParams}}, {{/allParams}}{{#vendorExtensions.x-sse}}SseEventSink sseEventSink, Sse sse, {{/vendorExtensions.x-sse}}SecurityContext securityContext) throws NotFoundException {
+        {{#vendorExtensions.x-sse}}
+        // SSE endpoint implementation
+        // Example: Send events to the client
+        new Thread(() -> {
+            for (int i = 0; i < 5; i++) {
+                OutboundSseEvent event = sse.newEventBuilder()
+                    .name("message")
+                    .data(String.class, "Event " + i)
+                    .build();
+                sseEventSink.send(event);
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }
+            sseEventSink.close();
+        }).start();
+        {{/vendorExtensions.x-sse}}
+        {{^vendorExtensions.x-sse}}
         // do some magic!
         return Response.ok().entity(new ApiResponseMessage(ApiResponseMessage.OK, "magic!")).build();
+        {{/vendorExtensions.x-sse}}
     }
     {{/operation}}
 }

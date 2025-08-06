@@ -1,0 +1,60 @@
+openapi: 3.0.0
+info:
+  title: SSE Test API
+  version: 1.0.0
+  description: Test API for Server-Sent Events support
+servers:
+  - url: http://localhost:8080
+paths:
+  /notifications:
+    get:
+      summary: Get server-sent events stream
+      operationId: getNotifications
+      tags:
+        - Notifications
+      responses:
+        '200':
+          description: Stream of notifications
+          content:
+            text/event-stream:
+              schema:
+                type: array
+                format: event-stream
+                items:
+                  $ref: '#/components/schemas/Notification'
+  /messages:
+    get:
+      summary: Regular GET endpoint (non-SSE)
+      operationId: getMessages
+      tags:
+        - Messages
+      responses:
+        '200':
+          description: List of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+components:
+  schemas:
+    Notification:
+      type: object
+      properties:
+        id:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        author:
+          type: string

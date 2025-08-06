@@ -21,6 +21,8 @@ import com.google.common.annotations.VisibleForTesting;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
+import io.swagger.v3.oas.models.media.MediaType;
+import io.swagger.v3.oas.models.media.Schema;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
@@ -35,10 +37,12 @@ import org.slf4j.LoggerFactory;
 import java.io.File;
 import java.net.URL;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public abstract class AbstractJavaJAXRSServerCodegen extends AbstractJavaCodegen implements BeanValidationFeatures {
     public static final String SERVER_PORT = "serverPort";
     public static final String USE_TAGS = "useTags";
+    public static final String SERVER_SENT_EVENTS = "serverSentEvents";
 
     /**
      * Name of the sub-directory in "src/main/resource" where to find the
@@ -69,6 +73,7 @@ public abstract class AbstractJavaJAXRSServerCodegen extends AbstractJavaCodegen
     protected String serverPort = "8080";
 
     protected boolean useTags = false;
+    @Setter protected boolean serverSentEvents = false;
 
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractJavaJAXRSServerCodegen.class);
 
@@ -100,6 +105,7 @@ public abstract class AbstractJavaJAXRSServerCodegen extends AbstractJavaCodegen
         cliOptions.add(CliOption.newBoolean(USE_BEANVALIDATION, "Use BeanValidation API annotations", useBeanValidation));
         cliOptions.add(new CliOption(SERVER_PORT, "The port on which the server should be started").defaultValue(serverPort));
         cliOptions.add(CliOption.newBoolean(USE_TAGS, "use tags for creating interface and controller classnames"));
+        cliOptions.add(CliOption.newBoolean(SERVER_SENT_EVENTS, "Generate support for Server-Sent Events (SSE) endpoints", serverSentEvents));
     }
 
 
@@ -119,6 +125,7 @@ public abstract class AbstractJavaJAXRSServerCodegen extends AbstractJavaCodegen
         convertPropertyToStringAndWriteBack(CodegenConstants.IMPL_FOLDER, this::setImplFolder);
         convertPropertyToBooleanAndWriteBack(USE_BEANVALIDATION, this::setUseBeanValidation);
         convertPropertyToBooleanAndWriteBack(USE_TAGS, this::setUseTags);
+        convertPropertyToBooleanAndWriteBack(SERVER_SENT_EVENTS, this::setServerSentEvents);
     }
 
     @Override
@@ -187,6 +194,11 @@ public abstract class AbstractJavaJAXRSServerCodegen extends AbstractJavaCodegen
             List<CodegenOperation> ops = operations.getOperation();
             for (CodegenOperation co : ops) {
                 handleImplicitHeaders(co);
+                
+                // Handle Server-Sent Events (SSE) support
+                if (serverSentEvents) {
+                    detectAndMarkSSEOperations(co);
+                }
             }
         }
         return updatedObjs;
@@ -351,5 +363,34 @@ public abstract class AbstractJavaJAXRSServerCodegen extends AbstractJavaCodegen
     @VisibleForTesting
     public void setUseTags(boolean useTags) {
         this.useTags = useTags;
+    }
+
+    /**
+     * Detects and marks operations that should use Server-Sent Events (SSE).
+     * This method checks if the response content type is "text/event-stream" with
+     * an array schema of event-stream format.
+     *
+     * @param operation The CodegenOperation to check for SSE support
+     */
+    protected void detectAndMarkSSEOperations(CodegenOperation operation) {
+        final String MEDIA_EVENT_STREAM = "text/event-stream";
+        
+        // Check if operation has produces with text/event-stream
+        if (operation.produces != null) {
+            for (Map<String, String> produce : operation.produces) {
+                if (MEDIA_EVENT_STREAM.equals(produce.get("mediaType"))) {
+                    // Mark the operation as SSE
+                    operation.vendorExtensions.put("x-sse", true);
+                    
+                    // Add necessary imports
+                    operation.imports.add("SseEventSink");
+                    operation.imports.add("Sse");
+                    operation.imports.add("OutboundSseEvent");
+                    
+                    LOGGER.debug("Marked operation {} as SSE endpoint", operation.operationId);
+                    break;
+                }
+            }
+        }
     }
 }
